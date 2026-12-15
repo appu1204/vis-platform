@@ -1,4 +1,4 @@
-package com.vis.user_validation_service;
+package com.vis.uservalidation;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

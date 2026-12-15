@@ -1,4 +1,4 @@
-package com.vis.user_validation_service;
+package com.vis.uservalidation;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
