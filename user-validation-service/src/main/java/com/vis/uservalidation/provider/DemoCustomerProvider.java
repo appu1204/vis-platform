@@ -2,6 +2,7 @@ package com.vis.uservalidation.provider;
 
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.vis.uservalidation.dto.request.UserValidationRequest;
@@ -10,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Component
 @Slf4j
+@ConditionalOnProperty(name = "vis.provider.mode", havingValue = "demo")
 public class DemoCustomerProvider implements CustomerProvider{
 
     @Override

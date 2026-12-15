@@ -27,4 +27,5 @@ public class UserValidationController {
         UserValidationResponse response = userValidationService.validateAndCreateCustomer(request);
         return ResponseEntity.ok(response);
     }
+    
 }

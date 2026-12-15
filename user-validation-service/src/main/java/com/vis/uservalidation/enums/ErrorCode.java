@@ -10,6 +10,10 @@ public enum ErrorCode {
 
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "Request validation failed"),
 
+    PROVIDER_ERROR(HttpStatus.BAD_GATEWAY, "External provider request failed"),
+
+    PPROVIDER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "External provider is currently unavailable"),
+
     USER_BLOCKLISTED(HttpStatus.FORBIDDEN, "User is blocklisted and cannot be onboarded"),
 
     UNDERAGE_APPLICANT(HttpStatus.UNPROCESSABLE_ENTITY, "User must be at least 18 years old"),
