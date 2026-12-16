@@ -12,7 +12,7 @@ public enum ErrorCode {
 
     PROVIDER_ERROR(HttpStatus.BAD_GATEWAY, "External provider request failed"),
 
-    PPROVIDER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "External provider is currently unavailable"),
+    PROVIDER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "External provider is currently unavailable"),
 
     USER_BLOCKLISTED(HttpStatus.FORBIDDEN, "User is blocklisted and cannot be onboarded"),
 
