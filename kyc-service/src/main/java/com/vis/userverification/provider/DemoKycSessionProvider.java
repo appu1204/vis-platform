@@ -2,6 +2,7 @@ package com.vis.userverification.provider;
 
 import java.util.UUID;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.vis.userverification.dto.request.KycSessionRequest;
@@ -9,6 +10,7 @@ import com.vis.userverification.dto.response.KycSessionProviderResponse;
 import com.vis.userverification.enums.KycStatus;
 
 @Component
+@ConditionalOnProperty(name = "vis.kyc.provider", havingValue = "demo")
 public class DemoKycSessionProvider implements KycSessionProvider{
 
     @Override

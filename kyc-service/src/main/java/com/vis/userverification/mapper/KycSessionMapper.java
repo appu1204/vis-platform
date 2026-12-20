@@ -4,6 +4,8 @@ import com.vis.userverification.dto.request.KycSessionRequest;
 import com.vis.userverification.dto.response.KycSessionProviderResponse;
 import com.vis.userverification.dto.response.KycSessionResponse;
 import com.vis.userverification.entity.KycSession;
+import com.vis.userverification.entity.KycStatusHistory;
+import com.vis.userverification.enums.KycStatus;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -43,4 +45,14 @@ public interface KycSessionMapper {
     // 2. Map KycSession Entity -> KycSessionResponse DTO
     @Mapping(target = "kycSessionId", source = "id")
     KycSessionResponse toResponse(KycSession session);
+
+    // to saveHistory
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "caseId", source = "session.caseId")
+    @Mapping(target = "providerSessionId", source = "session.providerSessionId")
+    @Mapping(target = "fromStatus", source = "fromStatus")
+    @Mapping(target = "toStatus", source = "session.status")
+    @Mapping(target = "eventNote", source = "note")
+    KycStatusHistory toHistory(KycSession session, KycStatus fromStatus, String note);
 }

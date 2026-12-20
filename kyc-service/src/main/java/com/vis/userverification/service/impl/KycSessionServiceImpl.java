@@ -1,10 +1,10 @@
 package com.vis.userverification.service.impl;
 
-import com.vis.userverification.exception.GlobalExceptionHandler;
 import com.vis.userverification.exception.KycException;
 import com.vis.userverification.mapper.KycSessionMapper;
 import com.vis.userverification.provider.KycSessionProvider;
 import com.vis.userverification.repository.KycSessionRepository;
+import com.vis.userverification.repository.KycStatusHistoryRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +26,7 @@ public class KycSessionServiceImpl implements KycSessionService{
     private final KycSessionProvider kycSessionProvider;
     private final KycSessionRepository kycSessionRepository;
     private final KycSessionMapper kycSessionMapper;
+    private final KycStatusHistoryRepository kycStatusHistoryRepository;
 
     @Override
     @Transactional
@@ -79,14 +80,12 @@ public class KycSessionServiceImpl implements KycSessionService{
         session.setFailureReason(null);
 
         KycSession saved = kycSessionRepository.save(session);
-        // saveHistory(
-        //         saved.getCaseId(),
-        //         saved.getProviderSessionId(),
-        //         prevStatus,
-        //         saved.getStatus(),
-        //         "Attempt " + attempt + " session created via " + saved.getProvider()
-        // );
-
+        kycStatusHistoryRepository.save(
+            kycSessionMapper.toHistory(
+                saved, 
+                prevStatus, 
+                "Attempt " + attempt + " session created via " + saved.getProvider())
+            );
         return kycSessionMapper.toResponse(saved);
         
     }
