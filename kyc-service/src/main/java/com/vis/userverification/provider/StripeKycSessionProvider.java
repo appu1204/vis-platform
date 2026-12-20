@@ -19,6 +19,7 @@ import com.vis.userverification.enums.KycErrorCode;
 import com.vis.userverification.enums.KycStatus;
 import com.vis.userverification.exception.KycException;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
@@ -47,6 +48,7 @@ public class StripeKycSessionProvider implements KycSessionProvider{
     }
 
     @Override
+    @CircuitBreaker(name = "kyc-service", fallbackMethod = "fallbackProcessKyc")
     public KycSessionProviderResponse createVerificationSession(KycSessionRequest request, String idempotencyKey) {
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
@@ -93,6 +95,14 @@ public class StripeKycSessionProvider implements KycSessionProvider{
             log.error("Failed to reach Stripe Identity for caseId={}", request.caseId(), ex);
             throw new KycException(KycErrorCode.PROVIDER_UNAVAILABLE, "Unable to reach Stripe Identity", ex);
         }
+    }
+
+    public KycSessionProviderResponse fallbackProcessKyc(KycSessionRequest request, String idempotencyKey, Throwable ex) {
+        if (ex instanceof KycException kycEx) {
+            throw kycEx;
+        }
+        log.error("CircuitBreaker/Fallback triggered for caseId={}: {}", request.caseId(), ex.getMessage());
+        throw new KycException(KycErrorCode.PROVIDER_UNAVAILABLE, "Stripe kyc service is temporarily unavailable", ex);
     }
 
     private KycStatus mapStatus(String stripeStatus) {
