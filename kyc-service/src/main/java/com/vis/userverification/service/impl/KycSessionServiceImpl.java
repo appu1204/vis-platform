@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vis.userverification.dto.request.KycSessionRequest;
 import com.vis.userverification.dto.response.KycSessionProviderResponse;
 import com.vis.userverification.dto.response.KycSessionResponse;
+import com.vis.userverification.dto.response.KycSyncProviderResponse;
+import com.vis.userverification.dto.response.KycVerificationStatusResponse;
 import com.vis.userverification.entity.KycSession;
 import com.vis.userverification.enums.KycErrorCode;
 import com.vis.userverification.enums.KycStatus;
@@ -90,7 +92,6 @@ public class KycSessionServiceImpl implements KycSessionService{
         
     }
 
-
     /* helper functions*/
     private void validateProviderCompatibility(KycSessionRequest request) {
         if ("STRIPE".equals(kycSessionProvider.getProviderName()) 
@@ -117,5 +118,75 @@ public class KycSessionServiceImpl implements KycSessionService{
             throw new KycException(KycErrorCode.MAX_ATTEMPTS_EXCEEDED);
         }
     }
+
+    // --------------------------------------------sync/providerSessionId------------------------------------------
+
+    @Override
+    @Transactional
+    public KycVerificationStatusResponse syncSession(String providerSessionId) {
+
+        /**
+         * Business Logic --
+         * 1. First need to check that user has given providerSessionId exists in the db
+         * if not then throw error -> 404 SESSION_NOT_FOUND
+         * so for that need to be check in the db
+         */
+
+        KycSession session = kycSessionRepository.findByProviderSessionId(providerSessionId)
+                .orElseThrow(()-> new KycException(KycErrorCode.SESSION_NOT_FOUND));
+        
+        /**
+         * 2. suppose when status -> varified or failed so if again and call stripe so directly take from the db
+         * later cache will have data  -> redis will be implemented later but as of now latest status will be taken 
+         * fro the db not to external provider (Stripe)
+         */
+        if (session.getStatus() == KycStatus.KYC_VERIFIED || session.getStatus() == KycStatus.KYC_FAILED) {
+            return kycSessionMapper.toStatusResponse(session);
+        }
+
+        /**
+         * 3. Check the provider now that user -> correct provider or not
+         * means -> the provider that is coming is correct or not
+         */
+        if (!session.getProvider().equals(kycSessionProvider.getProviderName())) {
+            throw new KycException(KycErrorCode.VALIDATION_ERROR,
+                "Session belongs to " + session.getProvider() + 
+                " provider, active is " + kycSessionProvider.getProviderName());
+        }
+
+        /**
+         * 4. now after these validation -> from 1 to 3 
+         * again need to call the external provider for the latest update of status
+         * before that need to have the previous status 
+         */
+        KycStatus prevStatus = session.getStatus();
+        KycSyncProviderResponse result = kycSessionProvider.fetchVerificationSession(providerSessionId);
+
+        session.setStatus(result.status());
+        session.setVerifiedFirstName(result.verifiedFirstName());
+        session.setVerifiedLastName(result.verifiedLastName());
+        session.setVerifiedDob(result.verifiedDob());
+        session.setVerifiedCountry(result.verifiedCountry());
+        session.setFailureCode(result.failureCode());
+        session.setFailureReason(result.failureReason());
+
+        KycSession updated = kycSessionRepository.save(session);
+
+        /**
+         * 5. if any change happen in the status so it should be updated in the log Histrory
+         * that  we have second table of kyc-status-history
+         */
+
+        if (updated.getStatus() != prevStatus) {
+            String note = (updated.getStatus() == KycStatus.KYC_VERIFIED)
+                ? "Verified via " + updated.getProvider()
+                : updated.getFailureCode() + ": " + updated.getFailureReason();
+
+            kycStatusHistoryRepository.save(kycSessionMapper.toHistory(updated, prevStatus, note));
+        }
+
+        return kycSessionMapper.toStatusResponse(updated);
+    }
+
 
 }

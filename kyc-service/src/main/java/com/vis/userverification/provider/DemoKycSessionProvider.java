@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 
 import com.vis.userverification.dto.request.KycSessionRequest;
 import com.vis.userverification.dto.response.KycSessionProviderResponse;
+import com.vis.userverification.dto.response.KycSyncProviderResponse;
+import com.vis.userverification.enums.KycErrorCode;
 import com.vis.userverification.enums.KycStatus;
 
 @Component
@@ -27,6 +29,28 @@ public class DemoKycSessionProvider implements KycSessionProvider{
             demoSessionId,
             demoKycUrl,
             KycStatus.KYC_PENDING
+        );
+    }
+
+    @Override
+    public KycSyncProviderResponse fetchVerificationSession(String providerSessionId) {
+
+        KycStatus kycStatus = KycStatus.KYC_VERIFIED;
+        String firstName = "Demo";
+        String lastName = "sample";
+        String dob = "2000-01-01";
+        String country = "US";
+        String failureCode = null;
+        String failureReason = null;
+
+        return new KycSyncProviderResponse(
+            kycStatus,
+            firstName,
+            lastName,
+            dob,
+            country,
+            failureCode,
+            failureReason
         );
     }
 }

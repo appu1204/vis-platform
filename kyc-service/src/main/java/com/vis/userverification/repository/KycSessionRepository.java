@@ -9,4 +9,5 @@ import com.vis.userverification.entity.KycSession;
 
 public interface KycSessionRepository extends JpaRepository<KycSession, UUID>{
     Optional<KycSession> findByCaseId(String caseId);
+    Optional<KycSession> findByProviderSessionId(String providerSessionId);
 }

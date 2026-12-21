@@ -3,6 +3,7 @@ package com.vis.userverification.mapper;
 import com.vis.userverification.dto.request.KycSessionRequest;
 import com.vis.userverification.dto.response.KycSessionProviderResponse;
 import com.vis.userverification.dto.response.KycSessionResponse;
+import com.vis.userverification.dto.response.KycVerificationStatusResponse;
 import com.vis.userverification.entity.KycSession;
 import com.vis.userverification.entity.KycStatusHistory;
 import com.vis.userverification.enums.KycStatus;
@@ -55,4 +56,8 @@ public interface KycSessionMapper {
     @Mapping(target = "toStatus", source = "session.status")
     @Mapping(target = "eventNote", source = "note")
     KycStatusHistory toHistory(KycSession session, KycStatus fromStatus, String note);
+
+    // get the update of the status -> response 
+    @Mapping(target = "kycSessionId", source = "id")
+    KycVerificationStatusResponse toStatusResponse(KycSession session);
 }
