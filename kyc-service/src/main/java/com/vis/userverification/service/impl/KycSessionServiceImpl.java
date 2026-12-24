@@ -6,10 +6,13 @@ import com.vis.userverification.provider.KycSessionProvider;
 import com.vis.userverification.repository.KycSessionRepository;
 import com.vis.userverification.repository.KycStatusHistoryRepository;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vis.userverification.dto.request.KycSessionRequest;
+import com.vis.userverification.dto.response.KycCaseIdResponse;
 import com.vis.userverification.dto.response.KycSessionProviderResponse;
 import com.vis.userverification.dto.response.KycSessionResponse;
 import com.vis.userverification.dto.response.KycSyncProviderResponse;
@@ -188,5 +191,16 @@ public class KycSessionServiceImpl implements KycSessionService{
         return kycSessionMapper.toStatusResponse(updated);
     }
 
+    // ----------------------------------- kycSummary --------------------------------
+    public KycCaseIdResponse kycSummary(String caseId) {
+        Optional<KycSession> session = kycSessionRepository.findByCaseId(caseId);
 
+        return new KycCaseIdResponse(
+            session.get().getCaseId(),
+            session.get().getStripeCustomerId(),
+            session.get().getStatus().name(),
+            session.get().getVerifiedFirstName(),
+            session.get().getVerifiedLastName()
+        );
+    }
 }
