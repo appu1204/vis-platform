@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vis.userverification.dto.request.KycSessionRequest;
+import com.vis.userverification.dto.response.KycCaseIdResponse;
 import com.vis.userverification.dto.response.KycSessionResponse;
 import com.vis.userverification.dto.response.KycVerificationStatusResponse;
 import com.vis.userverification.service.KycSessionService;
@@ -45,6 +46,16 @@ public class KycSessionController {
     @GetMapping("/{providerSessionId}/sync")
     public ResponseEntity<KycVerificationStatusResponse> syncSession(@PathVariable String providerSessionId) {
         KycVerificationStatusResponse response = kycSessionService.syncSession(providerSessionId);
+        return ResponseEntity.ok().body(response);
+    }
+
+    /**
+     * 
+     */
+
+    @GetMapping("/cases/{caseId}")
+    public ResponseEntity<KycCaseIdResponse> kycSummary(@PathVariable String caseId) {
+        KycCaseIdResponse response = kycSessionService.kycSummary(caseId);
         return ResponseEntity.ok().body(response);
     }
 }

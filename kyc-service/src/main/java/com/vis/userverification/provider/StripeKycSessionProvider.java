@@ -125,6 +125,7 @@ public class StripeKycSessionProvider implements KycSessionProvider{
      */
     
     @Override
+    @CircuitBreaker(name = "kyc-service", fallbackMethod = "fallbackFetchKyc")
     public KycSyncProviderResponse fetchVerificationSession(String providerSessionId) {
         try 
         {
@@ -191,6 +192,14 @@ public class StripeKycSessionProvider implements KycSessionProvider{
         }
         
         
+    }
+
+    public KycSyncProviderResponse fallbackFetchKyc(String providerSessionId, Throwable ex) {
+        if (ex instanceof KycException kycEx) {
+            throw kycEx;
+        }
+        log.error("CircuitBreaker/Fallback triggered for sessionId={}: {}", providerSessionId, ex.getMessage());
+        throw new KycException(KycErrorCode.PROVIDER_UNAVAILABLE, "Stripe kyc service is temporarily unavailable", ex);
     }
 
     private KycStatus fetchStatus(StripeVerificationSessionResponse response) {
