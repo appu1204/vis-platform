@@ -1,11 +1,13 @@
 package com.vis.bankvalidation.service.impl;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.vis.bankvalidation.config.KycClient;
 import com.vis.bankvalidation.dto.request.BankVerificationRequest;
+import com.vis.bankvalidation.dto.request.MicrodepositVerifyRequest;
 import com.vis.bankvalidation.dto.response.BankVerificationProviderResponse;
 import com.vis.bankvalidation.dto.response.BankVerificationResponse;
 import com.vis.bankvalidation.dto.response.KycCaseIdSummaryResponse;
@@ -129,4 +131,47 @@ public class BankVerificationServiceImpl implements BankVerificationService{
         String verifiedName = kyc.verifiedFirstName() + " " + kyc.verifiedLastName();
         return verifiedName;
     }
+
+    /**
+     * 2 method for verifyMicrodeposits 
+     */
+
+    @Override
+    public BankVerificationResponse verifyMicrodeposits(MicrodepositVerifyRequest request) {
+        boolean hasAmounts = request.amounts() != null && request.amounts().size() == 2
+                && request.amounts().stream().allMatch(a -> a != null && a > 0);
+        boolean hasCode = request.descriptorCode() != null && !request.descriptorCode().isBlank();
+
+        if (hasAmounts == hasCode) {
+            throw new BankVerificationException(BankErrorCode.INVALID_MICRODEPOSIT_INPUT);
+        }
+
+        BankVerification entity = bankVerificationRepository.findByCaseId(request.caseId())
+                .orElseThrow(() -> new BankVerificationException(
+                        BankErrorCode.BANK_VERIFICATION_NOT_FOUND,
+                        "No bank verification found for caseId=" + request.caseId()));
+
+        if (entity.getStatus() == BankVerificationStatus.BANK_VERIFIED) {
+            return bankVerificationMapper.toResponse(entity);
+        }
+        if (entity.getStatus() != BankVerificationStatus.BANK_PENDING) {
+            throw new BankVerificationException(BankErrorCode.INVALID_VERIFICATION_STATE);
+        }
+
+        BankVerificationProviderResponse resp = bankVerificationProvider.verifyMicrodeposits(
+                entity.getProviderIntentId(), request.amounts(), request.descriptorCode());
+
+        if ("succeeded".equalsIgnoreCase(resp.status())) {
+            entity.setStatus(BankVerificationStatus.BANK_VERIFIED);
+            entity.setVerifiedAt(Instant.now());
+            entity.setFailureCode(null);
+            entity.setFailureReason(null);
+            if (resp.paymentMethodId() != null) {
+                entity.setProviderPaymentMethodId(resp.paymentMethodId());
+            }
+        }
+
+        return bankVerificationMapper.toResponse(bankVerificationRepository.save(entity));
+    }
+
 }

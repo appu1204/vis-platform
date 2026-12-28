@@ -1,5 +1,7 @@
 package com.vis.bankvalidation.provider;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
@@ -80,5 +82,48 @@ public class StripeBankVerificationProvider implements BankVerificationProvider{
 
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
+    }
+
+    /**
+     * second stripe provider call to verify the bank
+     */
+    @Override
+    @CircuitBreaker(name = "bankvalidation-service", fallbackMethod = "fallbackVerifyMicrodeposits")
+    @Retry(name = "bankvalidation-service")
+    public BankVerificationProviderResponse verifyMicrodeposits(
+            String providerIntentId, List<Integer> amounts, String descriptorCode) {
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        if (amounts != null && amounts.size() == 2) {
+            form.add("amounts[]", String.valueOf(amounts.get(0)));
+            form.add("amounts[]", String.valueOf(amounts.get(1)));
+        } else if (hasText(descriptorCode)) {
+            form.add("descriptor_code", descriptorCode);
+        }
+
+        try {
+            StripeSetupIntentResponse response = stripeRestClient.post()
+                    .uri("/v1/setup_intents/{id}/verify_microdeposits", providerIntentId)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(StripeSetupIntentResponse.class);
+
+            return new BankVerificationProviderResponse(response.id(), response.paymentMethod(), response.status());
+        } catch (HttpClientErrorException ex) {
+            throw new BankVerificationException(
+                    BankErrorCode.INVALID_MICRODEPOSIT_INPUT,
+                    "Stripe rejected microdeposits: " + ex.getResponseBodyAsString(), ex);
+        }
+    }
+
+    public BankVerificationProviderResponse fallbackVerifyMicrodeposits(
+            String providerIntentId, List<Integer> amounts, String descriptorCode, Throwable ex) {
+        if (ex instanceof BankVerificationException bve) {
+            throw bve;
+        }
+        throw new BankVerificationException(
+                BankErrorCode.PROVIDER_UNAVAILABLE,
+                "Stripe bank service is currently unavailable", ex);
     }
 }
