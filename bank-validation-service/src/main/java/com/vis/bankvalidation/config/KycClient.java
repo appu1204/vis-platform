@@ -1,6 +1,6 @@
 package com.vis.bankvalidation.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -14,14 +14,13 @@ import com.vis.bankvalidation.exception.BankVerificationException;
 @Component
 public class KycClient {
 
+    private static final String KYC_SERVICE_URL = "http://kyc-service";
+    // private static final String KYC_SERVICE_URL = "http://10.120.0.102:8082";
     private final RestClient restClient;
-    private final String kycBaseUrl;
 
-    public KycClient(RestClient.Builder restClientBuilder,
-                     @Value("${vis.kyc.base-url:http://localhost:8082}") String kycBaseUrl) {
-        this.kycBaseUrl = kycBaseUrl;
+    public KycClient(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder
-                .baseUrl(kycBaseUrl)
+                .baseUrl(KYC_SERVICE_URL)
                 .build();
     }
 
@@ -35,7 +34,7 @@ public class KycClient {
             throw new BankVerificationException(BankErrorCode.BANK_VERIFICATION_NOT_FOUND, "No KYC session found in kyc-service for caseId=" + caseId);
         
         } catch (ResourceAccessException ex) {
-            throw new BankVerificationException(BankErrorCode.KYC_SERVICE_UNAVAILABLE, "kyc-service is not running or unreachable at " + kycBaseUrl, ex);
+            throw new BankVerificationException(BankErrorCode.KYC_SERVICE_UNAVAILABLE, "kyc-service is not running or unreachable at " + KYC_SERVICE_URL, ex);
 
         } catch (HttpServerErrorException ex) {
             throw new BankVerificationException(BankErrorCode.KYC_SERVICE_UNAVAILABLE, "kyc-service returned server error: " + ex.getStatusCode(), ex);
