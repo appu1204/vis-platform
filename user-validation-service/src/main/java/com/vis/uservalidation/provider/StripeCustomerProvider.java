@@ -2,6 +2,7 @@ package com.vis.uservalidation.provider;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 @Component
 @ConditionalOnProperty(name = "vis.provider.mode", havingValue = "stripe")
 @Slf4j
+@RefreshScope
 public class StripeCustomerProvider implements CustomerProvider{
 
     private final RestClient restClient;
