@@ -5,12 +5,14 @@ import java.time.Period;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
 import com.vis.uservalidation.enums.ErrorCode;
 import com.vis.uservalidation.exception.UserValidationException;
 
 @Component
+@RefreshScope
 public class UserRuleValidator {
     private static final int MIN_AGE = 18;
     private static final int MAX_AGE = 120;
