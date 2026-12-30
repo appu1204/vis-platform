@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @Slf4j
 @ConditionalOnProperty(name = "vis.kyc.provider", havingValue = "stripe")
+
 public class StripeKycSessionProvider implements KycSessionProvider{
 
     private final RestClient restClient;
